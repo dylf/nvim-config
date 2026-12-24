@@ -9,6 +9,7 @@ vim.g.netrw_liststyle = 3
 vim.filetype.add({
 	extension = {
 		gd = "gdscript",
+		blood = "blood",
 		module = "php",
 		inc = "php",
 		install = "php",
@@ -45,4 +46,12 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.bo.commentstring = "# %s"
   end,
   desc = "Set commentstring for vhs files"
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "blood",
+  callback = function()
+    vim.bo.commentstring = "// %s"
+  end,
+  desc = "Set commentstring for blood files"
 })

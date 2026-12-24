@@ -11,9 +11,24 @@ return {
 			"windwp/nvim-ts-autotag",
 		},
 		config = function()
+			-- Parsers that are not in nvim-treesitter's own list. No `queries` key on purpose:
+			-- upstream's indents.scm uses Zed capture names, ours lives in ~/.config/nvim/queries/blood.
+			vim.api.nvim_create_autocmd("User", {
+				pattern = "TSUpdate",
+				callback = function()
+					require("nvim-treesitter.parsers").blood = {
+						install_info = {
+							url = "https://github.com/anomalyco/tree-sitter-blood",
+							branch = "main",
+						},
+					}
+				end,
+			})
+
 			require("nvim-treesitter").install({
 				"astro",
 				"bash",
+				"blood",
 				"c",
 				"cpp",
 				"css",

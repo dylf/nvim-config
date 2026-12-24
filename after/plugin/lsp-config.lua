@@ -145,6 +145,22 @@ end
 configure("ocamllsp", server_configs.ocamllsp)
 configure("gleam", server_configs.gleam)
 
+-- Blood (https://github.com/anomalyco/blood): read-only server over stdio.
+-- Supports hover, definition, document/workspace symbols, folding, diagnostics.
+configure("blood", {
+	cmd = { "blood", "lsp" },
+	filetypes = { "blood" },
+	root_dir = function(bufnr, on_dir)
+		local name = vim.api.nvim_buf_get_name(bufnr)
+		local root = vim.fs.root(name, "workspace.blood")
+			or vim.fs.root(name, "package.blood")
+			or vim.fs.root(name, ".git")
+		if root then
+			on_dir(root)
+		end
+	end,
+})
+
 local function preview_location_callback(_, result)
 	if result == nil or vim.tbl_isempty(result) then
 		return nil
