@@ -1,5 +1,12 @@
 return {
-	"nvim-tree/nvim-web-devicons",
+	{
+		"nvim-tree/nvim-web-devicons",
+		opts = {
+			override_by_extension = {
+				blood = { icon = "", color = "#dc1f3a", cterm_color = "160", name = "Blood" },
+			},
+		},
+	},
 	{
 		url = "https://codeberg.org/andyg/leap.nvim",
 		enabled = false,
