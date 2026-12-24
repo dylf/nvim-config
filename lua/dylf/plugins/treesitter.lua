@@ -128,7 +128,8 @@ return {
 					end
 
 					if vim.treesitter.query.get(lang, "indents") then
-						vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+						vim.bo[buf].indentexpr = lang == "blood" and "v:lua.require'dylf.blood'.indentexpr()"
+							or "v:lua.require'nvim-treesitter'.indentexpr()"
 					end
 
 					-- Not for help, quickfix, prompts, etc.

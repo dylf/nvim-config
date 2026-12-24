@@ -20,13 +20,14 @@
   (layer_item)
   (tuple_expr)
   (closure)
+  (call_expr)
 ] @indent.begin
 
 [
   "}"
   "]"
   ")"
-] @indent.branch
+] @indent.branch @indent.end
 
 ; Items carry their attributes (`@derive(..)`) inside the node, so the line
 ; after an attribute would otherwise be indented as if it were a body line.
