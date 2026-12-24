@@ -1,130 +1,57 @@
 return {
 	{
 		"nvim-treesitter/nvim-treesitter",
+		branch = "main",
+		lazy = false, -- the main branch does not support lazy-loading
+		build = ":TSUpdate",
 		dependencies = {
-			"nvim-treesitter/nvim-treesitter-textobjects",
+			{ "nvim-treesitter/nvim-treesitter-textobjects", branch = "main" },
 			"nvim-treesitter/nvim-treesitter-context",
 			"RRethy/nvim-treesitter-endwise",
 			"windwp/nvim-ts-autotag",
 		},
-		build = function()
-			pcall(require("nvim-treesitter.install").update({ with_sync = true }))
-		end,
 		config = function()
-			require("nvim-treesitter.configs").setup({
-				sync_install = false,
-				ignore_install = {},
-				modules = {},
-				auto_install = false,
-				ensure_installed = {
-					"astro",
-					"bash",
-          "cpp",
-					"css",
-					"diff",
-					"dockerfile",
-					"elixir",
-					"gdscript",
-					"gitcommit",
-					"gitignore",
-          "gleam",
-					"go",
-					"graphql",
-					"html",
-					"http",
-					"javascript",
-					"json",
-					"jsonc",
-					"just",
-					"kdl",
-					"lua",
-					"make",
-					"markdown",
-					"ocaml",
-					"php",
-					"prisma",
-					"python",
-					"rust",
-					"scss",
-					"svelte",
-					"toml",
-					"tsx",
-					"twig",
-					"typescript",
-					"vim",
-					"xml",
-					"yaml",
-				},
-				highlight = {
-					enable = true,
-					-- disable = function(_, buf)
-					-- 	local max_filesize = 100 * 1024 -- 100 KB
-					-- 	local ok, stats = pcall(vim.loop.fs_stat, vim.api.nvim_buf_get_name(buf))
-					-- 	if ok and stats and stats.size > max_filesize then
-					-- 		return true
-					-- 	end
-					-- end,
-				},
-				indent = { enable = true },
-				incremental_selection = {
-					enable = true,
-					keymaps = {
-						init_selection = "<CR>",
-						scope_incremental = "<CR>",
-						node_incremental = "<TAB>",
-						node_decremental = "<S-TAB>",
-					},
-				},
-				textobjects = {
-					select = {
-						enable = true,
-						lookahead = true, -- Automatically jump forward to textobj, similar to targets.vim
-						keymaps = {
-							-- You can use the capture groups defined in textobjects.scm
-							["aa"] = "@parameter.outer",
-							["ia"] = "@parameter.inner",
-							["af"] = "@function.outer",
-							["if"] = "@function.inner",
-							["ac"] = "@class.outer",
-							["ic"] = "@class.inner",
-						},
-					},
-					move = {
-						enable = true,
-						set_jumps = true, -- whether to set jumps in the jumplist
-						goto_next_start = {
-							["]m"] = "@function.outer",
-							["]]"] = "@class.outer",
-						},
-						goto_next_end = {
-							["]M"] = "@function.outer",
-							["]["] = "@class.outer",
-						},
-						goto_previous_start = {
-							["[m"] = "@function.outer",
-							["[["] = "@class.outer",
-						},
-						goto_previous_end = {
-							["[M"] = "@function.outer",
-							["[]"] = "@class.outer",
-						},
-					},
-					swap = {
-						enable = true,
-						swap_next = {
-							["<C-n>"] = "@parameter.inner",
-						},
-						swap_previous = {
-							["<C-p>"] = "@parameter.inner",
-						},
-					},
-				},
-				endwise = {
-					enable = true,
-				},
-				autotag = {
-					enable = true,
-				},
+			require("nvim-treesitter").install({
+				"astro",
+				"bash",
+				"c",
+				"cpp",
+				"css",
+				"diff",
+				"dockerfile",
+				"elixir",
+				"gdscript",
+				"gitcommit",
+				"gitignore",
+				"gleam",
+				"go",
+				"graphql",
+				"html",
+				"http",
+				"javascript",
+				"json",
+				"just",
+				"kdl",
+				"lua",
+				"make",
+				"markdown",
+				"markdown_inline",
+				"ocaml",
+				"php",
+				"prisma",
+				"python",
+				"query",
+				"rust",
+				"scss",
+				"svelte",
+				"toml",
+				"tsx",
+				"twig",
+				"typescript",
+				"vim",
+				"vimdoc",
+				"xml",
+				"yaml",
 			})
 
 			-- Neovim 0.12 + current Treesitter markdown fenced-code injections can
@@ -153,6 +80,13 @@ return {
   (#set! injection.language "markdown_inline"))
 			]])
 
+			require("nvim-treesitter-textobjects").setup({
+				select = { lookahead = true },
+				move = { set_jumps = true },
+			})
+
+			require("nvim-ts-autotag").setup()
+
 			require("treesitter-context").setup({
 				max_lines = 3,
 				patterns = {
@@ -162,6 +96,76 @@ return {
 				},
 			})
 			vim.api.nvim_set_hl(0, "TreesitterContext", { link = "CursorLine" })
+
+			-- Everything below used to be implicit `nvim-treesitter.configs` modules (master branch).
+			-- It is now wired per buffer, only where a parser exists.
+			local select = require("nvim-treesitter-textobjects.select")
+			local move = require("nvim-treesitter-textobjects.move")
+			local swap = require("nvim-treesitter-textobjects.swap")
+
+			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("dylf_treesitter", { clear = true }),
+				callback = function(args)
+					local buf = args.buf
+					local lang = vim.treesitter.language.get_lang(args.match)
+					if not lang or not pcall(vim.treesitter.start, buf, lang) then
+						return
+					end
+
+					if vim.treesitter.query.get(lang, "indents") then
+						vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+					end
+
+					-- Not for help, quickfix, prompts, etc.
+					if vim.bo[buf].buftype ~= "" then
+						return
+					end
+
+					local function map(mode, lhs, rhs, desc)
+						vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = "TS: " .. desc })
+					end
+
+					-- Incremental selection (built into Neovim: `an` parent node, `in` child node)
+					vim.keymap.set("n", "<CR>", "van", { buffer = buf, remap = true, desc = "TS: init selection" })
+					vim.keymap.set("x", "<CR>", "an", { buffer = buf, remap = true, desc = "TS: grow selection" })
+					vim.keymap.set("x", "<TAB>", "an", { buffer = buf, remap = true, desc = "TS: grow selection" })
+					vim.keymap.set("x", "<S-TAB>", "in", { buffer = buf, remap = true, desc = "TS: shrink selection" })
+
+					-- Text objects
+					local function sel(lhs, query, desc)
+						map({ "x", "o" }, lhs, function()
+							select.select_textobject(query, "textobjects")
+						end, desc)
+					end
+					sel("aa", "@parameter.outer", "around parameter")
+					sel("ia", "@parameter.inner", "inner parameter")
+					sel("af", "@function.outer", "around function")
+					sel("if", "@function.inner", "inner function")
+					sel("ac", "@class.outer", "around class")
+					sel("ic", "@class.inner", "inner class")
+
+					local function go(lhs, fn, query, desc)
+						map({ "n", "x", "o" }, lhs, function()
+							move[fn](query, "textobjects")
+						end, desc)
+					end
+					go("]m", "goto_next_start", "@function.outer", "next function start")
+					go("]]", "goto_next_start", "@class.outer", "next class start")
+					go("]M", "goto_next_end", "@function.outer", "next function end")
+					go("][", "goto_next_end", "@class.outer", "next class end")
+					go("[m", "goto_previous_start", "@function.outer", "previous function start")
+					go("[[", "goto_previous_start", "@class.outer", "previous class start")
+					go("[M", "goto_previous_end", "@function.outer", "previous function end")
+					go("[]", "goto_previous_end", "@class.outer", "previous class end")
+
+					map("n", "<C-n>", function()
+						swap.swap_next("@parameter.inner")
+					end, "swap with next parameter")
+					map("n", "<C-p>", function()
+						swap.swap_previous("@parameter.inner")
+					end, "swap with previous parameter")
+				end,
+			})
 		end,
 	},
 }
