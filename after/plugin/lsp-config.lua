@@ -28,6 +28,8 @@ local servers = {
 require("mason-lspconfig").setup({
 	ensure_installed = servers,
 	automatic_installation = false,
+	-- stylua is installed for conform; don't also run it as a language server
+	automatic_enable = { exclude = { "stylua" } },
 })
 
 local lsp = require("dylf.lsp")
