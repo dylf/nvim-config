@@ -1,18 +1,12 @@
--- Add to Godot > Editor Settings > Text Editor > External
--- Exec Path: nvim
--- Exec Flags: --server /tmp/godot.pipe --remote-send "<esc>:n {file}<CR>:call cursor({line},{col})<CR>"
-local port = os.getenv("GDScript_Port") or "6005"
----@diagnostic disable-next-line: param-type-mismatch
-local cmd = vim.lsp.rpc.connect("127.0.0.1", port)
+vim.opt_local.iskeyword:remove("_")
 
-local lsp = require("dylf.lsp")
-local capabilities = lsp.capabilities
-local on_attach = lsp.on_attach
+local function subword_w()
+	for _ = 1, vim.v.count1 do
+		vim.cmd.normal({ args = { "w" }, bang = true })
+		while vim.fn.getline("."):sub(vim.fn.col("."), vim.fn.col(".")) == "_" do
+			vim.cmd.normal({ args = { "w" }, bang = true })
+		end
+	end
+end
 
-vim.lsp.start({
-	name = "Godot",
-	cmd = cmd,
-	root_dir = vim.fs.dirname(vim.fs.find({ "project.godot", ".git" }, { upward = true })[1]),
-	on_attach = on_attach,
-	capabilities = capabilities,
-})
+vim.keymap.set("n", "w", subword_w, { buffer = true, desc = "Next subword" })

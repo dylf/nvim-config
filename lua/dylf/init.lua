@@ -8,6 +8,7 @@ vim.g.netrw_liststyle = 3
 
 vim.filetype.add({
 	extension = {
+		gd = "gdscript",
 		module = "php",
 		inc = "php",
 		install = "php",
