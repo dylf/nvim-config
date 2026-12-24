@@ -3,6 +3,7 @@ return {
 		"zbirenbaum/copilot.lua",
 		cmd = "Copilot",
 		event = "InsertEnter",
+    enabled = false,
 		config = function()
 			require("copilot").setup({
 				-- copilot_model = "claude-3.7-sonnet",
