@@ -11,4 +11,7 @@ if not vim.loop.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
-require("lazy").setup("dylf.plugins")
+require("lazy").setup("dylf.plugins", {
+	-- No plugin here needs luarocks, so skip the hererocks bootstrap and its health errors.
+	rocks = { enabled = false },
+})
