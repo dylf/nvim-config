@@ -38,3 +38,11 @@ vim.filetype.add({
 		},
 	},
 })
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "vhs",
+  callback = function()
+    vim.bo.commentstring = "# %s"
+  end,
+  desc = "Set commentstring for vhs files"
+})
