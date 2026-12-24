@@ -5,6 +5,8 @@ return {
 	event = {
 		"BufReadPre " .. vim.fn.expand("~") .. "/Documents/**-vault/**.md",
 		"BufReadPre oil://" .. vim.fn.expand("~") .. "/Documents/**-vault/**",
+		"BufReadPre " .. vim.fn.expand("~") .. "/notes/**-vault/**.md",
+		"BufReadPre oil://" .. vim.fn.expand("~") .. "/notes/**-vault/**",
 	},
 	keys = {
 		{ "<Leader>ov", "<cmd>ObsidianWorkspace<CR>", desc = "[o]bsidian [v]aults" },
@@ -25,6 +27,10 @@ return {
 				path = "~/Documents/personal-vault",
 			},
 			{
+				name = "personal-vault",
+				path = "~/notes/personal-vault",
+			},
+			{
 				name = "rpg-vault",
 				path = "~/Documents/rpg-vault",
 			},
@@ -34,9 +40,14 @@ return {
 			},
 		}
 
+		local seen = {}
 		return {
 			workspaces = vim.tbl_filter(function(workspace)
-				return vim.fn.isdirectory(vim.fn.expand(workspace.path)) == 1
+				if seen[workspace.name] or vim.fn.isdirectory(vim.fn.expand(workspace.path)) ~= 1 then
+					return false
+				end
+				seen[workspace.name] = true
+				return true
 			end, workspaces),
 			daily_notes = {
 				folder = "daily",
